@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStoryUseCases } from '../src/application/storyUseCases.js';
+import { scenePagesKey } from '../src/domain/scenePagesView.js';
 import { createMockStoryRepository } from '../src/adapters/outbound/mock/mockStoryRepository.js';
 import { createMockAuthAdapter } from '../src/adapters/outbound/mock/mockAuthAdapter.js';
 import { createMockFileStorage } from '../src/adapters/outbound/mock/mockFileStorage.js';
@@ -86,4 +87,33 @@ test('loadScenePages: without a saved choice, the page accepted in Review is use
   const story = { id: 'story-2', scenes: [{ id: 's-1' }, { id: 's-2' }] };
   const pages = await makeUseCases(coloringPages).loadScenePages({ story });
   assert.deepEqual(pages, { 's-1': 'http://x/g-2.png' }, 'only an accepted page, never a rejected or unreviewed one');
+});
+
+test('loadScenePages & scenePagesKey: sceneIds filter only targets requested scene(s) (e.g. cover Scene 1)', async () => {
+  const calls = [];
+  const coloringPages = {
+    generate: async () => ({}),
+    review: async () => ({}),
+    list: async ({ storyId, sceneId }) => {
+      calls.push(`${storyId}/${sceneId}`);
+      return [{ generationId: `g-${sceneId}`, status: 'accepted', pageUrl: `http://x/${sceneId}.png` }];
+    },
+  };
+  const story = {
+    id: 'story-3',
+    scenes: [{ id: 's-1' }, { id: 's-2' }, { id: 's-3' }],
+    coloringPages: {
+      's-1': { generationId: 'g-s-1', sceneId: 's-1', status: 'accepted' },
+      's-2': { generationId: 'g-s-2', sceneId: 's-2', status: 'accepted' },
+    },
+  };
+
+  assert.equal(scenePagesKey(story, ['s-1']), 'story-3:s-1:g-s-1');
+  assert.equal(scenePagesKey(story, ['s-3']), '', 'no fetch key when the requested scene has no kept page');
+  assert.equal(scenePagesKey(story, []), '');
+
+  const pages = await makeUseCases(coloringPages).loadScenePages({ story, sceneIds: ['s-1'] });
+  assert.deepEqual(pages, { 's-1': 'http://x/s-1.png' });
+  assert.deepEqual(calls, ['story-3/s-1'], 'only Scene 1 should be fetched for a cover');
+  assert.deepEqual(await makeUseCases(coloringPages).loadScenePages({ story, sceneIds: [] }), {});
 });

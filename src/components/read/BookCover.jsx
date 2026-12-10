@@ -3,6 +3,7 @@ import SceneArtwork from '../assets/SceneArtwork';
 import StoryBookCover from '../assets/StoryBookCover';
 import { coverStyleFor, getSticker } from '../../constants/covers';
 import { isDemoStory } from '../../domain/story';
+import { useScenePages } from '../../hooks/useScenePages';
 
 /** A die-cut sticker stuck on a cover (the artwork carries its own white edge). */
 export function CoverSticker({ stickerId, className = 'h-9 w-9' }) {
@@ -20,7 +21,7 @@ export function CoverSticker({ stickerId, className = 'h-9 w-9' }) {
 }
 
 /** Story → the props StoryBookCover needs (colours, Scene 1 art, sticker, draft badge). */
-function coverProps(story) {
+function coverProps(story, { pageUrl = null, isLoading = false } = {}) {
   const cover = coverStyleFor(story);
   const firstScene = story.scenes?.[0];
   return {
@@ -36,6 +37,8 @@ function coverProps(story) {
         sceneId={firstScene.id}
         title={firstScene.title}
         customDrawingData={story.illustrations?.[firstScene.id]}
+        pageUrl={pageUrl}
+        isLoading={isLoading}
         compact
       />
     ) : (
@@ -56,19 +59,31 @@ function coverProps(story) {
   };
 }
 
+function useFirstScenePage(story) {
+  const firstSceneId = story?.scenes?.[0]?.id ?? null;
+  const needsFetch = Boolean(firstSceneId && !story?.demoPages?.[firstSceneId]);
+  const { pages, isLoading } = useScenePages(story, { sceneIds: needsFetch ? [firstSceneId] : [] });
+  return {
+    pageUrl: firstSceneId ? (pages[firstSceneId] ?? null) : null,
+    isLoading: needsFetch && isLoading,
+  };
+}
+
 /** Static cover, used as the live preview in "Customize Cover". */
 export function CoverFace({ story, className = '' }) {
-  return <StoryBookCover {...coverProps(story)} className={className} />;
+  const firstPage = useFirstScenePage(story);
+  return <StoryBookCover {...coverProps(story, firstPage)} className={className} />;
 }
 
 /** A book standing on the Family Story Tree shelf. */
 export default function BookCover({ story, isReading, onOpen, onRename }) {
   const narrator = story.narratorName ?? 'Lola';
   const needsReview = !story.scenes?.length;
+  const firstPage = useFirstScenePage(story);
 
   return (
     <StoryBookCover
-      {...coverProps(story)}
+      {...coverProps(story, firstPage)}
       isSelected={isReading}
       onSelect={onOpen}
       onEditTitle={isDemoStory(story) ? null : onRename}

@@ -53,7 +53,7 @@ export default function SceneArtwork({
   const hasDrawing = drawStrokes.length > 0;
   const label = title ? `Illustration: ${title}` : 'Illustration';
 
-  if (isLoading) return <PageLoading />;
+  if (isLoading) return <PageLoading compact={compact} />;
 
   if (pageUrl && pageUrl !== failedUrl) {
     return (

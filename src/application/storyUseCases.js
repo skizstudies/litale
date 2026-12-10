@@ -319,17 +319,21 @@ export function createStoryUseCases({
      * ({ [sceneId]: pageUrl }). Links expire, so they are fetched each time, not stored.
      * Scenes whose page cannot be loaded are left out and keep the sample drawing.
      */
-    async loadScenePages({ story }) {
+    async loadScenePages({ story, sceneIds: requestedIds = null }) {
       if (!story?.id) return {};
       if (story.demoPages) return { ...story.demoPages }; // demo books ship their pages
 
       const kept = story.coloringPages ?? {};
       // Scenes with a saved choice, plus scenes that may have a page accepted in Review but no
       // saved choice yet (for example books saved before the choice was kept).
-      const sceneIds = new Set([
-        ...Object.keys(kept).filter((id) => kept[id]?.generationId),
-        ...(story.scenes ?? []).map((s) => s.id).filter(Boolean),
-      ]);
+      const sceneIds = new Set(
+        Array.isArray(requestedIds)
+          ? requestedIds.filter(Boolean)
+          : [
+              ...Object.keys(kept).filter((id) => kept[id]?.generationId),
+              ...(story.scenes ?? []).map((s) => s.id).filter(Boolean),
+            ],
+      );
       if (!sceneIds.size) return {};
       const found = await Promise.all(
         [...sceneIds].map(async (sceneId) => {

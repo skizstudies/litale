@@ -1,12 +1,16 @@
 import { ImageOff, LoaderCircle } from 'lucide-react';
 
-/** Fills a picture's box while its coloring page is on the way. */
-export function PageLoading() {
+/** Fills a picture's box while its coloring page is on the way. `compact` is the spinner alone, for small book covers. */
+export function PageLoading({ compact = false }) {
   return (
-    <div role="status" className="flex h-full w-full items-center justify-center bg-white">
+    <div
+      role="status"
+      aria-label={compact ? 'Getting the page ready' : undefined}
+      className="flex h-full w-full items-center justify-center bg-white"
+    >
       <span className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-base font-semibold text-[#2B6E38]">
         <LoaderCircle aria-hidden="true" className="h-5 w-5 animate-spin" strokeWidth={2.25} />
-        <span>Getting the page ready…</span>
+        {!compact && <span>Getting the page ready…</span>}
       </span>
     </div>
   );

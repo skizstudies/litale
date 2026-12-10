@@ -7,16 +7,16 @@ import { scenePagesKey, scenePagesView } from '../domain/scenePagesView';
  * `isLoading` is true from the first render, so callers show a spinner, not a placeholder.
  * Scenes without a page are simply missing, so callers show them as "no picture yet".
  */
-export function useScenePages(story) {
+export function useScenePages(story, { sceneIds = null } = {}) {
   const { storyUseCases } = useAppServices();
   const [state, setState] = useState({ key: null, pages: {} });
-  const key = scenePagesKey(story);
+  const key = scenePagesKey(story, sceneIds);
 
   useEffect(() => {
     if (!key) return undefined;
     let active = true;
     storyUseCases
-      .loadScenePages({ story })
+      .loadScenePages({ story, sceneIds })
       .then((pages) => active && setState({ key, pages }))
       .catch(() => active && setState({ key, pages: {} }));
     return () => {

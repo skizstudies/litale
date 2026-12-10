@@ -325,6 +325,8 @@ export default function BookOpenTransition({ book, sourceRect, targetRect, langu
                       sceneId={firstScene.id}
                       title={firstScene.title}
                       customDrawingData={book.illustrations?.[firstScene.id]}
+                      pageUrl={pages[firstScene.id] ?? null}
+                      isLoading={pagesLoading}
                       compact
                     />
                   )}
